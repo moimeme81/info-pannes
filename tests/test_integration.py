@@ -156,3 +156,13 @@ def test_postponed_and_reserve_dates():
     assert first.start.isoformat() == "2027-01-06T08:30:00-05:00"
     assert second.start.isoformat() == "2027-01-09T09:00:00-05:00"
     assert second.end.isoformat() == "2027-01-10T16:00:00-05:00"
+
+
+def test_marker_without_polygon_uses_distance():
+    lon, lat = HOME
+    elsewhere = [([(10, 10), (11, 10), (11, 11)], [])]
+    near = parser.Marker(lon + 0.001, lat, 5, None, None)
+    far = parser.Marker(lon + 0.05, lat, 5, None, None)
+    matched, polygons, affected = parser.locate([near, far], [elsewhere], lon, lat)
+    assert matched == [near]
+    assert affected and not polygons
