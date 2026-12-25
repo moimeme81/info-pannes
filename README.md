@@ -83,22 +83,25 @@ type: custom:auto-entities
 show_empty: false
 card:
   type: custom:map-card
-  auto_fit: true
+  focus_follow: refocus
 filter:
   include:
-    - entity_id: "sensor.*_statut"
+    - integration: hydroquebec_outages
       state: "Panne"
+      attributes:
+        derniere_mise_a_jour: "*"
       options:
         display: marker
-        geojson: zone_geographique
-````
+        geojson:
+          attribute: zone_geographique
+```
 
 ### Comment fonctionne cette carte magique ?
 Discrète en temps normal : Grâce à show_empty: false, si le courant circule normalement à toutes vos adresses, la carte disparaît complètement de votre écran.
 
-Auto-gestion : Le filtre sensor.*_statut scannera automatiquement toute nouvelle adresse que vous ajouterez à l'intégration, sans avoir à retoucher ce code YAML.
+Auto-gestion : Le filtre `integration: hydroquebec_outages` trouve toute nouvelle adresse, peu importe le nom de ses entités. L'attribut `derniere_mise_a_jour` limite la carte au capteur de statut.
 
-Cadrage automatique : L'option auto_fit: true ajuste le niveau de zoom de la carte pour que l'intégralité du polygone rouge soit visible, que la panne affecte deux rues ou plusieurs villes.
+Cadrage automatique : L'option `focus_follow: refocus` recadre la carte sur les adresses affichées.
 
 Note sur le rendu visuel : Lors de pannes mineures (très peu de clients) ou de pannes récentes ("En évaluation"), Hydro-Québec dessine souvent un simple cercle générique autour du point pour protéger la vie privée des clients. Lors de pannes majeures, le système affichera le tracé géométrique complexe qui suit le réseau électrique réel.
 

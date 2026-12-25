@@ -110,28 +110,34 @@ def parse_outages(data) -> list[Marker]:
     return markers
 
 
-def parse_planned(data) -> list[Marker]:
-    """Fichier aipmarkers.
+def _window(row) -> tuple[datetime, datetime | None] | None:
+    """Plage en vigueur : décalée, sinon réelle, sinon prévue.
 
-    L'ordre des champs n'est pas confirmé : on repère les coordonnées et les
-    dates par leur forme. La première valeur est le nombre de clients.
+    Les dates reportées (indices 6 et 7) ne sont pas utilisées : une plage
+    reportée en vigueur est déjà répétée dans les dates réelles.
     """
-    rows = _rows(data)
+    for index in (8, 4, 2):
+        start = parse_date(row[index])
+        if start:
+            return start, parse_date(row[index + 1])
+    return None
+
+
+def parse_planned(data) -> list[Marker]:
+    """Fichier aipmarkers : une liste de lignes.
+
+    [clients, no d'avis, début/fin prévus, début/fin réels, début/fin reportés,
+    début/fin décalés, cause, ?, remarque, municipalité, ?, "[lon, lat]"]
+    """
+    rows = data if isinstance(data, list) else _rows(data)
     markers = []
     for row in rows:
         try:
-            point = next((p for p in map(_point, row) if p), None)
-            dates = sorted(d for d in map(parse_date, row) if d)
-            if point is None or not dates:
+            point = _point(row[-1])
+            window = _window(row)
+            if point is None or window is None:
                 continue
-            markers.append(
-                Marker(
-                    *point,
-                    clients=int(row[0]),
-                    start=dates[0],
-                    end=dates[-1] if len(dates) > 1 else None,
-                )
-            )
+            markers.append(Marker(*point, clients=int(row[0]), start=window[0], end=window[1]))
         except (IndexError, ValueError, TypeError):
             continue
     if rows and not markers:
@@ -206,25 +212,29 @@ def _distance(marker: Marker, lon: float, lat: float) -> float:
     return (marker.lon - lon) ** 2 + (marker.lat - lat) ** 2
 
 
+def _is_near(marker: Marker, lon: float, lat: float) -> bool:
+    return abs(marker.lat - lat) < FALLBACK_DEGREES and abs(marker.lon - lon) < FALLBACK_DEGREES
+
+
 def locate(
     markers: list[Marker], zones: list | None, lon: float, lat: float
 ) -> tuple[list[Marker], list[Polygon], bool]:
     """Trouve ce qui touche le point : (marqueurs, polygones, touché).
 
-    zones=None signifie que les polygones sont indisponibles : on se rabat
-    alors sur la distance au marqueur.
+    La distance au marqueur ne sert que pour ceux sans polygone : tous si
+    zones=None, sinon ceux qu'aucune zone ne couvre.
     """
-    if zones is None:
-        near = [
-            m for m in markers
-            if abs(m.lat - lat) < FALLBACK_DEGREES and abs(m.lon - lon) < FALLBACK_DEGREES
-        ]
-        return sorted(near, key=lambda m: _distance(m, lon, lat)), [], bool(near)
-
-    hits = [zone for zone in zones if in_zone(lon, lat, zone)]
-    matched = [m for m in markers if any(in_zone(m.lon, m.lat, z) for z in hits)]
+    hits = [zone for zone in zones or [] if in_zone(lon, lat, zone)]
+    matched = [
+        m for m in markers
+        if any(in_zone(m.lon, m.lat, z) for z in hits)
+        or (
+            _is_near(m, lon, lat)
+            and not any(in_zone(m.lon, m.lat, z) for z in zones or [])
+        )
+    ]
     matched.sort(key=lambda m: _distance(m, lon, lat))
-    return matched, [p for zone in hits for p in zone], bool(hits)
+    return matched, [p for zone in hits for p in zone], bool(hits or matched)
 
 
 def to_geojson(polygons: list[Polygon]) -> dict | None:

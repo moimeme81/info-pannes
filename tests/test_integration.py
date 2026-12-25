@@ -50,7 +50,8 @@ def mock_feeds(aioclient_mock, outages, outage_kmz, planned=()):
         ("aip", list(planned), kmz(square(*HOME, 0.01)) if planned else kmz()),
     ):
         aioclient_mock.get(f"{BASE_URL}/{kind}version.json", text='"1"')
-        aioclient_mock.get(f"{BASE_URL}/{kind}markers1.json", json={"pannes": rows})
+        body = {"pannes": rows} if kind == "bis" else rows
+        aioclient_mock.get(f"{BASE_URL}/{kind}markers1.json", json=body)
         if poly is None:
             aioclient_mock.get(f"{BASE_URL}/{kind}poly1.kmz", status=404)
         else:
@@ -107,7 +108,8 @@ async def test_kmz_unavailable_uses_distance(hass, aioclient_mock):
 
 
 async def test_planned(hass, aioclient_mock):
-    planned = [5, "2030-02-01 09:00:00", "2030-02-01 12:00:00", "I", json.dumps(list(HOME))]
+    dates = ["2030-02-01 09:00:00", "2030-02-01 12:00:00"]
+    planned = [5, "1", *dates, *dates, "", "", "", "", "61", "40", "", "66023", "N", json.dumps(list(HOME))]
     mock_feeds(aioclient_mock, [], kmz(), [planned])
     await setup(hass)
     assert state(hass, "prochaine_interruption_planifiee") == "2030-02-01T14:00:00+00:00"
@@ -135,4 +137,32 @@ def test_unknown_cause():
 
 def test_unreadable_planned_rows():
     with pytest.raises(ValueError):
-        parser.parse_planned({"pannes": [["x"]]})
+        parser.parse_planned([["x"]])
+
+
+def test_postponed_and_reserve_dates():
+    point = "[-73.6, 45.5]"
+    postponed = [
+        2, "191780", "2026-12-16 08:30:00", "2026-12-16 13:30:00",
+        "2027-01-06 08:30:00", "2027-01-06 13:30:00", "2027-01-06 08:30:00", "2027-01-06 13:30:00",
+        "", "", "61", "40", "52", "88065", "R", point,
+    ]
+    with_reserve = [
+        1, "59168", "2027-01-09 09:00:00", "2027-01-10 16:00:00",
+        "2027-01-09 09:00:00", "2027-01-10 16:00:00", "2027-01-16 09:00:00", "2027-01-17 16:00:00",
+        "", "", "61", "71", "", "12005", "N", point,
+    ]
+    first, second = parser.parse_planned([postponed, with_reserve])
+    assert first.start.isoformat() == "2027-01-06T08:30:00-05:00"
+    assert second.start.isoformat() == "2027-01-09T09:00:00-05:00"
+    assert second.end.isoformat() == "2027-01-10T16:00:00-05:00"
+
+
+def test_marker_without_polygon_uses_distance():
+    lon, lat = HOME
+    elsewhere = [([(10, 10), (11, 10), (11, 11)], [])]
+    near = parser.Marker(lon + 0.001, lat, 5, None, None)
+    far = parser.Marker(lon + 0.05, lat, 5, None, None)
+    matched, polygons, affected = parser.locate([near, far], [elsewhere], lon, lat)
+    assert matched == [near]
+    assert affected and not polygons
