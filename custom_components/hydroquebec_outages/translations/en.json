@@ -15,12 +15,14 @@
         "title": "Confirm Address",
         "data": {
           "selected_address": "Choose address"
-        }
+        },
+        "description": "Select the correct address."
       }
     },
     "error": {
       "no_results": "No address found with these criteria.",
-      "empty_form": "You must fill in at least one field to search."
+      "empty_form": "You must fill in at least one field to search.",
+      "unknown": "Address search failed. Check the Home Assistant logs."
     },
     "abort": {
       "already_configured": "This address is already configured."

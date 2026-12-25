@@ -4,10 +4,9 @@ from homeassistant import config_entries
 from geopy.geocoders import ArcGIS
 from .const import DOMAIN, CONF_ADDRESS, CONF_LAT, CONF_LON
 
-# Ajout du système de log pour ne plus être à l'aveugle !
 _LOGGER = logging.getLogger(__name__)
 
-class HQTestConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class HQConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     def __init__(self):
@@ -39,7 +38,7 @@ class HQTestConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 search_query = ", ".join(parts)
 
                 def _geocode():
-                    geolocator = ArcGIS(user_agent="ha_hq_test_mvp")
+                    geolocator = ArcGIS(user_agent="ha_hydroquebec_outages")
                     # On retire tout argument superflu. On laisse ArcGIS faire sa magie par défaut.
                     return geolocator.geocode(search_query, exactly_one=False)
 
