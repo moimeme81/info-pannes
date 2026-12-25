@@ -1,5 +1,5 @@
 <img
-        src="https://github.com/moimeme81/info-pannes/blob/main/custom_components/hydroquebec_outages/brand/icon.png" 
+        src="custom_components/hydroquebec_outages/brand/icon@2x.png"
         width=100px
         title="logo"
         alt="logo"
