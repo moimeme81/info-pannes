@@ -1,6 +1,5 @@
 {
   "name": "Pannes Hydro-Québec",
   "render_readme": true,
-  "hacs": "1.19.0",
-  "domains": ["sensor"]
+  "hacs": "1.19.0"
 }

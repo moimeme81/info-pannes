@@ -1,5 +1,5 @@
 <img
-        src="https://github.com/moimeme81/info-pannes/blob/main/custom_components/panne-hydro-quebec/brand/icon.png" 
+        src="https://github.com/moimeme81/info-pannes/blob/main/custom_components/hydroquebec_outages/brand/icon.png" 
         width=100px
         title="logo"
         alt="logo"
@@ -13,7 +13,7 @@ Entièrement configurable via l'interface utilisateur, elle utilise le puissant 
 
 ## ✨ Fonctionnalités
 
-Pour chaque adresse configurée, l'intégration crée un "Appareil" contenant **8 capteurs détaillés** :
+Pour chaque adresse configurée, l'intégration crée un "Appareil" contenant **9 capteurs détaillés** :
 
 *   **Statut du réseau :** En service ou Panne détectée. *(Inclut désormais les coordonnées du polygone exact de la panne en attribut !)*
 *   **Total pannes (QC) :** Le nombre total de pannes actives au Québec.
@@ -22,10 +22,11 @@ Pour chaque adresse configurée, l'intégration crée un "Appareil" contenant **
 *   **Type de panne :** Panne imprévue ou Interruption planifiée.
 *   **Cause de la panne :** Végétation, bris d'équipement, conditions météo, etc.
 *   **Statut des travaux :** Équipe en route, équipe au travail, en évaluation, etc.
-*   **Rétablissement prévu :** Heure estimée du retour du courant fournie par Hydro-Québec.
+*   **Rétablissement prévu :** Heure estimée du retour du courant fournie par Hydro-Québec (horodatage).
+*   **Prochaine interruption planifiée :** Début de la prochaine interruption annoncée pour votre adresse, avec la fin prévue en attribut.
 
 > **💡 Nouveautés sous le capot :**
-> *   Support natif de **Python 3.14+** (mise à jour de la librairie géospatiale).
+> *   Aucune librairie géospatiale à compiler.
 > *   Lecture complète des zones d'interruptions complexes (support des `MultiPolygon` KML) pour capturer 100% de la surface affectée.
 
 ---
@@ -46,7 +47,7 @@ C'est la méthode la plus simple pour installer et garder l'intégration à jour
 
 ### Méthode 2 : Manuelle
 1. Téléchargez le code source depuis GitHub.
-2. Copiez le dossier `custom_components/panne-hydro-quebec` dans le dossier `custom_components` de votre configuration Home Assistant.
+2. Copiez le dossier `custom_components/hydroquebec_outages` dans le dossier `custom_components` de votre configuration Home Assistant.
 3. **Redémarrez Home Assistant**.
 
 ---
@@ -73,7 +74,7 @@ Vous pouvez créer une carte dynamique sur votre tableau de bord qui s'affichera
 ### Prérequis (via HACS)
 Pour profiter de cette fonctionnalité avancée, installez ces deux cartes personnalisées depuis la section *Frontend* de HACS :
 1.  **[auto-entities](https://github.com/thomasloven/lovelace-auto-entities)** : Pour filtrer automatiquement les adresses en panne.
-2.  **[ha-map-card](https://github.com/nathanielbengtson/ha-map-card)** : Pour dessiner les polygones GeoJSON sur une carte.
+2.  **[ha-map-card](https://github.com/nathan-gs/ha-map-card)** : Pour dessiner les polygones GeoJSON sur une carte.
 
 ### Le code de la carte (YAML)
 Dans votre tableau de bord, ajoutez une carte manuelle et collez ce code YAML :
@@ -108,13 +109,10 @@ Videz la mémoire cache de votre navigateur (Ctrl+F5 ou Cmd+Shift+R) ou effacez 
 Aucun résultat pour mon adresse ?
 Essayez d'être moins spécifique (retirez le numéro civique et cherchez uniquement la rue et la ville) pour voir ce que le système GPS vous propose dans le menu déroulant.
 
-Erreur lors de l'installation ("shapely") ?
-Assurez-vous que votre instance Home Assistant est à jour. L'intégration nécessite une version récente de Python (3.14+) pour compiler ses dépendances géographiques.
+Mise à jour depuis la version 0.0.2 (installation manuelle) ?
+Supprimez l'ancien dossier `custom_components/panne-hydro-quebec` avant de copier le nouveau.
 
 ## 🚀 Feuille de route et améliorations futures
-
-* **Optimisation des performances**
-    * [ ] **Mise en cache intelligente du KMZ :** Ajouter une logique qui compare la version de l'API avec la dernière vérification. Si la version est identique, réutiliser le polygone en mémoire pour éviter les requêtes HTTP et le parsing XML inutiles, allégeant ainsi le système.
 
 * **Améliorations visuelles de la carte**
     * [ ] **Polygones colorés dynamiquement :** Modifier la structure GeoJSON pour injecter des couleurs basées sur le statut des travaux (ex: Rouge pour "En évaluation", Orange pour "Équipe en route", Jaune pour "Au travail", Bleu pour "Interruption planifiée").
@@ -130,6 +128,9 @@ Assurez-vous que votre instance Home Assistant est à jour. L'intégration néce
 * **Configuration avancée**
     * [ ] **Options Flow :** Ajouter un menu de configuration directement dans l'interface utilisateur (UI) de Home Assistant permettant d'ajuster le délai de rafraîchissement des données (SCAN_INTERVAL) sans nécessiter de redémarrage.
     * 
+
+## 🔒 Confidentialité
+Lors de la configuration, l'adresse saisie est envoyée au service de géocodage ArcGIS.
 
 ## ⚖️ Avertissement
 Cette intégration n'est pas affiliée, sponsorisée ou approuvée par Hydro-Québec. Elle utilise le portail de données ouvertes d'Hydro-Québec. Les données sont fournies à titre indicatif. Ne vous fiez jamais uniquement à ces données pour des décisions critiques de sécurité.
